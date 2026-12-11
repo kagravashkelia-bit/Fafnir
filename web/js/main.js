@@ -12,20 +12,53 @@
   const navToggle = document.getElementById('navToggle');
   const globalNavLinks = document.getElementById('globalNavLinks');
 
+  function closeMenu(returnFocus) {
+    if (!navToggle || !globalNavLinks) return;
+    globalNavLinks.classList.remove('is-open');
+    navToggle.setAttribute('aria-expanded', 'false');
+    navToggle.setAttribute('aria-label', 'Open menu');
+    if (returnFocus) navToggle.focus();
+  }
+
+  function openMenu() {
+    if (!navToggle || !globalNavLinks) return;
+    globalNavLinks.classList.add('is-open');
+    navToggle.setAttribute('aria-expanded', 'true');
+    navToggle.setAttribute('aria-label', 'Close menu');
+    const firstLink = globalNavLinks.querySelector('a');
+    if (firstLink) firstLink.focus();
+  }
+
   if (navToggle && globalNavLinks) {
     navToggle.addEventListener('click', () => {
-      const isOpen = globalNavLinks.classList.toggle('is-open');
-      navToggle.setAttribute('aria-expanded', String(isOpen));
-      navToggle.setAttribute('aria-label', isOpen ? 'Close menu' : 'Open menu');
+      if (globalNavLinks.classList.contains('is-open')) {
+        closeMenu(false);
+      } else {
+        openMenu();
+      }
     });
 
     globalNavLinks.addEventListener('click', (event) => {
-      if (event.target instanceof Element && event.target.tagName === 'A') {
-        globalNavLinks.classList.remove('is-open');
-        navToggle.setAttribute('aria-expanded', 'false');
-        navToggle.setAttribute('aria-label', 'Open menu');
+      if (event.target instanceof Element && event.target.closest('a')) {
+        closeMenu(false);
       }
     });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && globalNavLinks.classList.contains('is-open')) {
+        closeMenu(true);
+      }
+    });
+
+    window.addEventListener(
+      'resize',
+      () => {
+        if (window.innerWidth > 833 && globalNavLinks.classList.contains('is-open')) {
+          closeMenu(false);
+        }
+      },
+      { passive: true }
+    );
   }
 
   /* ------------------------------------------------------------------------
@@ -64,11 +97,13 @@
     (entries) => {
       entries.forEach((entry) => {
         const anchor = trackedSections.get(entry.target.id);
-        if (!anchor) return;
-        if (entry.isIntersecting) {
-          subNavAnchors.forEach((link) => link.classList.remove('is-active'));
-          anchor.classList.add('is-active');
-        }
+        if (!anchor || !entry.isIntersecting) return;
+        subNavAnchors.forEach((link) => {
+          link.classList.remove('is-active');
+          link.removeAttribute('aria-current');
+        });
+        anchor.classList.add('is-active');
+        anchor.setAttribute('aria-current', 'true');
       });
     },
     { rootMargin: '-35% 0px -55% 0px' }
@@ -91,6 +126,9 @@
 
     button.addEventListener('click', async () => {
       try {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) {
+          throw new Error('Clipboard API unavailable');
+        }
         await navigator.clipboard.writeText(pre.textContent.trim());
         button.textContent = 'Copied';
       } catch {

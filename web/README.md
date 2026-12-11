@@ -23,7 +23,8 @@ that touches `web/**`, the workflow itself, or `README.md`. Manual runs are
 available through the `workflow_dispatch` trigger.
 
 No build step is required — the site is plain HTML, CSS and JavaScript with
-all asset paths relative, so it works both from the repository root and
+no server code and no Python: open `index.html` directly or serve `web/`
+statically, with all asset paths relative, so it works both from the repository root and
 under a project sub-path (`/Fafnir/`).
 
 ## Editing
